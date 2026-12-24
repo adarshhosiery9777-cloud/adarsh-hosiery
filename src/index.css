@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --color-brand-50: #f0f4fa;
+  --color-brand-100: #dce6f3;
+  --color-brand-200: #b8cde7;
+  --color-brand-300: #85a8d4;
+  --color-brand-400: #4c7fbc;
+  --color-brand-500: #295fa1;
+  --color-brand-600: #1b457c;
+  --color-brand-700: #143563;
+  --color-brand-800: #0f284c;
+  --color-brand-900: #0a1c36;
+  --color-accent-50: #fdf4f2;
+  --color-accent-100: #fce5df;
+  --color-accent-200: #f9cdc1;
+  --color-accent-500: #c84b31;
+  --color-accent-600: #b23a22;
+  --color-accent-700: #912e1b;
+  --color-gold-50: #fbf8ee;
+  --color-gold-100: #f5eccf;
+  --color-gold-500: #c79a2b;
+  --color-gold-600: #a67e1d;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+  }
+  body {
+    background-color: #f7f8fb;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  button, a, select, input, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Prevent iOS auto-zoom when tapping form inputs on small phones */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for tables and sidebars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-card {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+}

@@ -1,0 +1,181 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasUserDoc() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function role() {
+      return request.auth.token.role != null
+        ? request.auth.token.role
+        : (hasUserDoc() ? userDoc().role : null);
+    }
+
+    function myCustomerId() {
+      return request.auth.token.customerId != null
+        ? request.auth.token.customerId
+        : (hasUserDoc() ? userDoc().customerId : null);
+    }
+
+    function isPrimaryOwnerEmail() {
+      return signedIn() && request.auth.token.email == 'adarshhosiery9777@gmail.com';
+    }
+
+    function isOwner() {
+      return isPrimaryOwnerEmail() || (signedIn() && role() == 'owner');
+    }
+
+    function isOwnerOrAdmin() {
+      return isOwner() || (signedIn() && role() == 'admin');
+    }
+
+    function isAccountsOrAdmin() {
+      return isOwnerOrAdmin() || (signedIn() && role() == 'accounts');
+    }
+
+    function isOrdersOrAdmin() {
+      return isOwnerOrAdmin() || (signedIn() && role() == 'orders');
+    }
+
+    function isStaff() {
+      return isOwnerOrAdmin() || (signedIn() && role() in ['accounts', 'orders']);
+    }
+
+    function isOwnCustomer(cid) {
+      return signedIn() && role() == 'customer' && myCustomerId() == cid;
+    }
+
+    // Public branding & non-sensitive business settings — OWNER ONLY can modify
+    match /settings/business {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    // Sequential ID counters (read/updated by staff or customer order creation)
+    match /settings/counters {
+      allow read: if signedIn();
+      allow write: if isStaff();
+    }
+
+    // Legacy counters path locked to Admin SDK
+    match /counters/{counterId} {
+      allow read, write: if false;
+    }
+
+    // Public catalogue — ONLY Owner, Admin, or Order Staff can manage
+    match /categories/{catId} {
+      allow read: if true;
+      allow write: if isOrdersOrAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if resource.data.active == true || isStaff();
+      allow write: if isOrdersOrAdmin();
+    }
+
+    // User profile docs — customers may ONLY create their own profile with role == 'customer',
+    // and may ONLY link customerId to a customer record whose email matches their own verified auth email
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isOwnerOrAdmin();
+      allow create: if isOwner()
+        || (signedIn() && request.auth.uid == uid && request.resource.data.role == 'customer');
+      allow update: if isOwner()
+        || (signedIn() && request.auth.uid == uid
+            && resource.data.role == 'customer'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLoginAt']))
+        || (signedIn() && request.auth.uid == uid
+            && resource.data.role == 'customer'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerId', 'lastLoginAt'])
+            && get(/databases/$(database)/documents/customers/$(request.resource.data.customerId)).data.email == request.auth.token.email);
+      allow delete: if isOwner();
+    }
+
+    // Customers — strict isolation per Customer ID (also allow matching email read for initial auto-link)
+    match /customers/{customerId} {
+      allow read: if isOwnCustomer(customerId)
+        || isAccountsOrAdmin()
+        || (signedIn() && resource.data.email != '' && resource.data.email == request.auth.token.email);
+      allow create: if isOwnerOrAdmin()
+        || (signedIn() && request.resource.data.status in ['active', 'pending_approval'] && request.resource.data.currentBalance == 0 && request.resource.data.openingBalance == 0);
+      allow update: if isAccountsOrAdmin()
+        || (isOwnCustomer(customerId)
+            && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['ownerName', 'phone', 'whatsapp', 'email', 'billingAddress', 'shippingAddress', 'gstin', 'updatedAt']));
+      allow delete: if isOwner();
+    }
+
+    // Orders — customers read/create own; Order Staff, Admin & Owner can read/update
+    match /orders/{orderId} {
+      allow read: if isOwnCustomer(resource.data.customerId) || isOrdersOrAdmin();
+      allow create: if isOwnCustomer(request.resource.data.customerId) || isOrdersOrAdmin();
+      allow update: if isOrdersOrAdmin();
+      allow delete: if false;
+    }
+
+    // Financial records: STRICTLY Owner, Admin, Accounts Staff (or owning Customer). Order Staff CANNOT read.
+    match /invoices/{invoiceId} {
+      allow read: if isOwnCustomer(resource.data.customerId) || isAccountsOrAdmin();
+      allow create, update: if isAccountsOrAdmin();
+      allow delete: if false;
+    }
+
+    match /payments/{paymentId} {
+      allow read: if isOwnCustomer(resource.data.customerId) || isAccountsOrAdmin();
+      allow create: if isAccountsOrAdmin() || isOwnCustomer(request.resource.data.customerId);
+      allow update: if isAccountsOrAdmin();
+      allow delete: if false;
+    }
+
+    match /receipts/{receiptId} {
+      allow read: if isOwnCustomer(resource.data.customerId) || isAccountsOrAdmin();
+      allow create, update: if isAccountsOrAdmin();
+      allow delete: if false;
+    }
+
+    match /ledgerEntries/{entryId} {
+      allow read: if isOwnCustomer(resource.data.customerId) || isAccountsOrAdmin();
+      allow create, update: if isAccountsOrAdmin();
+      allow delete: if false;
+    }
+
+    match /adjustments/{adjId} {
+      allow read: if isOwnCustomer(resource.data.customerId) || isAccountsOrAdmin();
+      allow create, update: if isAccountsOrAdmin();
+      allow delete: if false;
+    }
+
+    // Support tickets — customers create/read own; Owner & Admin resolve
+    match /supportTickets/{ticketId} {
+      allow read: if isOwnCustomer(resource.data.customerId) || isOwnerOrAdmin();
+      allow create: if isOwnCustomer(request.resource.data.customerId);
+      allow update: if isOwnerOrAdmin();
+      allow delete: if false;
+    }
+
+    match /notifications/{ntfId} {
+      allow read: if isStaff()
+        || resource.data.audience == 'all'
+        || isOwnCustomer(resource.data.customerId);
+      allow create: if signedIn();
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']);
+      allow delete: if false;
+    }
+
+    // Audit Logs — Owner & Admin read only, staff may append, NEVER editable/deletable
+    match /auditLogs/{logId} {
+      allow read: if isOwnerOrAdmin();
+      allow create: if isStaff();
+      allow update, delete: if false;
+    }
+  }
+}
