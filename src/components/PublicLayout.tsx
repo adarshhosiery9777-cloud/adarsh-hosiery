@@ -38,35 +38,6 @@ export const PublicLayout: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f7f8fb]">
-      {/* Subtle Top Utility Strip */}
-      <div className="bg-brand-900 text-slate-200 text-[11px] sm:text-xs no-print">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5">
-          <div className="flex items-center gap-4 truncate">
-            <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1 hover:text-white transition">
-              <Phone className="h-3 w-3" /> {s.phone}
-            </a>
-            {s.altPhone && (
-              <a href={`tel:${s.altPhone}`} className="hidden sm:inline-flex items-center gap-1 hover:text-white transition text-slate-300">
-                {s.altPhone}
-              </a>
-            )}
-            <span className="hidden sm:inline-flex items-center gap-1 text-slate-300">
-              <Shield className="h-3 w-3 text-emerald-400" /> Verified B2B Wholesale Portal
-            </span>
-          </div>
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}
-              className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 px-2.5 py-0.5 font-semibold text-white transition"
-              aria-label="Toggle language"
-            >
-              <Globe className="h-3 w-3" />
-              {lang === 'en' ? 'हिंदी' : 'English'}
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* Main Header */}
       <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-md no-print">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-4 py-2.5 sm:py-3">
@@ -215,6 +186,35 @@ export const PublicLayout: React.FC = () => {
           </div>
         )}
       </header>
+
+      {/* Subtle Utility Strip (below Main Header) */}
+      <div className="bg-brand-900 text-slate-200 text-[11px] sm:text-xs no-print">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5">
+          <div className="flex items-center gap-4 truncate">
+            <a href={`tel:${s.phone}`} className="inline-flex items-center gap-1 hover:text-white transition">
+              <Phone className="h-3 w-3" /> {s.phone}
+            </a>
+            {s.altPhone && (
+              <a href={`tel:${s.altPhone}`} className="hidden sm:inline-flex items-center gap-1 hover:text-white transition text-slate-300">
+                {s.altPhone}
+              </a>
+            )}
+            <span className="hidden sm:inline-flex items-center gap-1 text-slate-300">
+              <Shield className="h-3 w-3 text-emerald-400" /> Verified B2B Wholesale Portal
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              onClick={() => setLang(lang === 'en' ? 'hi' : 'en')}
+              className="inline-flex items-center gap-1 rounded-full bg-white/10 hover:bg-white/20 px-2.5 py-0.5 font-semibold text-white transition"
+              aria-label="Toggle language"
+            >
+              <Globe className="h-3 w-3" />
+              {lang === 'en' ? 'हिंदी' : 'English'}
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* Main Content */}
       <main className="flex-1">
